@@ -18,16 +18,16 @@ export async function runMigrations(): Promise<number> {
 let ready: Promise<void> | null = null;
 
 /**
- * Initialise once per app session. Pass a client explicitly (tests) or let it connect through
- * tauri-plugin-sql.
+ * Initialise once per app session. Pass a client explicitly (tests) or let it pick the platform
+ * backend: tauri-plugin-sql in the desktop shell, sql.js + IndexedDB in a browser.
  */
 export function initDatabase(client?: SqlClient): Promise<void> {
 	if (ready) return ready;
 	ready = (async () => {
 		if (client) setClient(client);
 		else {
-			const { connectTauri } = await import('./tauri-client');
-			setClient(await connectTauri());
+			const { connectDefault } = await import('./connect');
+			setClient(await connectDefault());
 		}
 		await db().execute('PRAGMA foreign_keys = ON');
 		await runMigrations();

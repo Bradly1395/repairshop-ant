@@ -1,11 +1,10 @@
 /**
- * Data-layer integration tests. Runs the real migrations, seed and repositories against an
- * in-memory SQLite database using Node's built-in `node:sqlite` driver.
- *   npm run test:db
+ * Shared data-layer suite: real migrations, seed, auth and repositories against any SqlClient.
+ * Run per backend by db.node.test.ts (node:sqlite, like the desktop) and db.sqljs.test.ts
+ * (sql.js, the browser backend). Each file runs in its own process, so initDatabase() is fresh.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { initDatabase } from '../src/lib/db/init';
@@ -20,19 +19,6 @@ import * as equipment from '../src/lib/db/repositories/equipment';
 import * as repairs from '../src/lib/db/repositories/repairs';
 import * as fieldJobs from '../src/lib/db/repositories/fieldJobs';
 
-function nodeClient(): SqlClient {
-	const d = new DatabaseSync(':memory:');
-	return {
-		async select<T>(sql: string, params: unknown[] = []) {
-			return d.prepare(sql).all(...(params as never[])) as T[];
-		},
-		async execute(sql: string, params: unknown[] = []) {
-			const r = d.prepare(sql).run(...(params as never[]));
-			return { rowsAffected: Number(r.changes), lastInsertId: Number(r.lastInsertRowid) };
-		}
-	};
-}
-
 // Stand-in for the Rust Argon2 commands.
 setPasswordHasher({
 	async hash(p) {
@@ -46,7 +32,8 @@ setPasswordHasher({
 	}
 });
 
-await initDatabase(nodeClient());
+export async function runDbSuite(client: SqlClient, afterWrite?: () => Promise<void>) {
+await initDatabase(client);
 const L = await lookups.loadAllLookups();
 const st = (type: string, d: string) =>
 	L.statuses.find((s) => s.status_type === type && s.description === d)!.id;
@@ -123,3 +110,9 @@ test('field jobs save with job-scoped statuses', async () => {
 	await assert.rejects(fieldJobs.saveFieldJob({ ...(await fieldJobs.getFieldJob(id))!, status_id: st('user', 'Active') }, id));
 	assert.equal(await lookups.usageCount('job_types', L.jobTypes[0].id), 1);
 });
+
+if (afterWrite) test('changes persist and FKs stay enforced after a save', async () => {
+	await afterWrite();
+	await assert.rejects(customers.deleteCustomer((await customers.listCustomers('acme'))[0].id), /FOREIGN KEY/);
+});
+}

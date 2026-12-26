@@ -14,7 +14,7 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"test:db": "tsx --test tests/db.test.ts",
+		"test:db": "tsx --test tests/*.test.ts",
 		"tauri": "tauri"
 	},
 	"devDependencies": {
@@ -23,6 +23,7 @@
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@tauri-apps/cli": "^2.13.0",
 		"@types/node": "^26.6.12",
+		"@types/sql.js": "^1.16.1",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
 		"tsx": "^4.23.15",
@@ -31,6 +32,8 @@
 	},
 	"dependencies": {
 		"@tauri-apps/api": "^2.13.0",
-		"@tauri-apps/plugin-sql": "^2.7.0"
+		"@tauri-apps/plugin-sql": "^2.7.0",
+		"hash-wasm": "^4.13.0",
+		"sql.js": "^1.17.0"
 	}
 }

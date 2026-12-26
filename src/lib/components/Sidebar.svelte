@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { NAV } from '../nav';
+	import { isTauri } from '../platform';
 	import { session } from '../stores/session.svelte';
 	import { ui } from '../stores/ui.svelte';
 	import Avatar from './Avatar.svelte';
 	import Icon from './Icon.svelte';
 
+	const browserMode = !isTauri();
 	const items = $derived(NAV.filter((n) => !n.adminOnly || session.isAdmin));
 
 	async function signOut() {
@@ -39,6 +41,12 @@
 	</ul>
 
 	<div class="spacer"></div>
+
+	{#if browserMode}
+		<div class="mode" title="Running in a web browser. Data is stored in this browser's local storage (IndexedDB), not in the desktop app's database file.">
+			Browser mode · data saved in this browser
+		</div>
+	{/if}
 
 	{#if session.user}
 		<div class="me">
@@ -117,6 +125,14 @@
 	}
 	a.active :global(svg) {
 		color: #5eead4;
+	}
+	.mode {
+		margin: 0 4px 8px;
+		padding: 6px 8px;
+		border: 1px dashed #334155;
+		border-radius: 6px;
+		font-size: 11px;
+		color: #94a3b8;
 	}
 	.me {
 		display: flex;

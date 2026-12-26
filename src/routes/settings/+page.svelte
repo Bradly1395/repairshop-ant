@@ -3,6 +3,7 @@
 	import { lookupStore } from '#lib/stores/lookups.svelte.ts';
 	import { ui } from '#lib/stores/ui.svelte.ts';
 	import { money } from '#lib/utils/costs.ts';
+	import { isTauri } from '#lib/platform.ts';
 	import { STATUS_TYPES, type JobTypeListItem, type StatusType } from '#lib/types/index.ts';
 	import AdminGuard from '#lib/components/AdminGuard.svelte';
 	import FilterPills from '#lib/components/FilterPills.svelte';
@@ -25,6 +26,16 @@
 	const SCOPE_LABEL: Record<StatusType, string> = { user: 'Users', repair: 'Repairs', equipment: 'Equipment', job: 'Field Jobs' };
 
 	const refresh = () => lookupStore.load();
+	const browserMode = !isTauri();
+
+	async function downloadBackup() {
+		try {
+			const { downloadBrowserBackup } = await import('#lib/db/browser-client.ts');
+			await downloadBrowserBackup();
+		} catch (e) {
+			ui.error(friendlyDbError(e));
+		}
+	}
 
 	// ── Job types (extra columns, so edited inline here) ──
 	let jobTypes = $state<JobTypeListItem[]>([]);
@@ -65,6 +76,19 @@
 	<PageHeader title="Database Lookups & Settings" subtitle="Reference values used across the shop" />
 
 	<div class="content">
+		{#if browserMode}
+			<div class="card">
+				<div class="card-head">
+					<h3 class="grow">Browser storage</h3>
+					<button class="btn sm" onclick={downloadBackup}>Download database backup</button>
+				</div>
+				<p class="muted small hint" style="border:none">
+					You're running RepairDesk in a web browser. Data is kept in this browser's IndexedDB on this
+					computer only. Clearing site data removes it. Backups are standard SQLite files.
+				</p>
+			</div>
+		{/if}
+
 		<div class="toolbar"><FilterPills options={TABS} bind:value={tab} /></div>
 
 		<div class="card">

@@ -1,9 +1,10 @@
 /**
  * Thin SQL client abstraction.
  *
- * Repositories only talk to `db()`, never to Tauri directly. In the app the client is backed by
- * `tauri-plugin-sql` (see `tauri-client.ts`); in Node tests it can be swapped for any SQLite
- * driver via `setClient()`. Always use `?` positional placeholders.
+ * Repositories only talk to `db()`, never to a driver directly. `connect.ts` picks the backend:
+ * `tauri-plugin-sql` in the desktop shell (`tauri-client.ts`) or sql.js + IndexedDB in a plain
+ * browser (`browser-client.ts`). Tests can pass any SQLite driver via `setClient()`.
+ * Always use `?` positional placeholders.
  */
 
 export interface ExecResult {

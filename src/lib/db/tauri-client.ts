@@ -15,7 +15,3 @@ export async function connectTauri(url: string = DB_URL): Promise<SqlClient> {
 		}
 	};
 }
-
-export function isTauri(): boolean {
-	return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
-}

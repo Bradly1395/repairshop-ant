@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { session } from '../stores/session.svelte';
 	import Icon from './Icon.svelte';
 
@@ -13,6 +14,8 @@
 		busy = true;
 		try {
 			await session.login(userName, password);
+			// Start every fresh sign-in on the ticket queue (the previous user may have been on an admin page).
+			await goto('/repairs', { replace: true });
 		} catch (err) {
 			error = err instanceof Error ? err.message : String(err);
 			password = '';

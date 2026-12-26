@@ -3,7 +3,6 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { onMount } from 'svelte';
 	import { initDatabase } from '#lib/db/index.ts';
-	import { isTauri } from '#lib/db/tauri-client.ts';
 	import { session } from '#lib/stores/session.svelte.ts';
 	import { lookupStore } from '#lib/stores/lookups.svelte.ts';
 	import LoginScreen from '#lib/components/LoginScreen.svelte';
@@ -18,7 +17,6 @@
 
 	onMount(async () => {
 		try {
-			if (!isTauri()) throw new Error('RepairDesk must run inside the Tauri desktop shell (npm run tauri dev).');
 			await initDatabase();
 			await lookupStore.load();
 			await session.restore();
