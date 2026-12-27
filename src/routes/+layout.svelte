@@ -6,6 +6,8 @@
 	import { isTauri } from '#lib/db/tauri-client.ts';
 	import { session } from '#lib/stores/session.svelte.ts';
 	import { lookupStore } from '#lib/stores/lookups.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { localeStore } from '#lib/i18n/locale.svelte.ts';
 	import LoginScreen from '#lib/components/LoginScreen.svelte';
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import UiHost from '#lib/components/UiHost.svelte';
@@ -17,8 +19,9 @@
 	let error = $state('');
 
 	onMount(async () => {
+		localeStore.init();
 		try {
-			if (!isTauri()) throw new Error('RepairDesk must run inside the Tauri desktop shell (npm run tauri dev).');
+			if (!isTauri()) throw new Error(t('app.tauriRequired'));
 			await initDatabase();
 			await lookupStore.load();
 			await session.restore();
@@ -35,25 +38,27 @@
 	<title>RepairDesk</title>
 </svelte:head>
 
-{#if phase === 'loading'}
-	<div class="center muted">Opening database…</div>
-{:else if phase === 'error'}
-	<div class="center">
-		<div class="card card-body" style="max-width:520px">
-			<h2>Unable to start</h2>
-			<p class="form-error">{error}</p>
+{#key localeStore.locale}
+	{#if phase === 'loading'}
+		<div class="center muted">{t('app.openingDb')}</div>
+	{:else if phase === 'error'}
+		<div class="center">
+			<div class="card card-body" style="max-width:520px">
+				<h2>{t('app.startError')}</h2>
+				<p class="form-error">{error}</p>
+			</div>
 		</div>
-	</div>
-{:else if !session.user}
-	<LoginScreen />
-{:else}
-	<div class="shell">
-		<Sidebar />
-		<main>{@render children()}</main>
-	</div>
-{/if}
+	{:else if !session.user}
+		<LoginScreen />
+	{:else}
+		<div class="shell">
+			<Sidebar />
+			<main>{@render children()}</main>
+		</div>
+	{/if}
 
-<UiHost />
+	<UiHost />
+{/key}
 
 <style>
 	.center {

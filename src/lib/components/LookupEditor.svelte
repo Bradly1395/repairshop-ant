@@ -5,6 +5,7 @@
 	 */
 	import { friendlyDbError } from '../db/client';
 	import { ui } from '../stores/ui.svelte';
+	import { t, tl } from '../i18n';
 	import Icon from './Icon.svelte';
 	import StatusBadge from './StatusBadge.svelte';
 
@@ -66,42 +67,55 @@
 	async function add(e: SubmitEvent) {
 		e.preventDefault();
 		if (!newValue.trim()) return;
-		if (await run(() => create(newValue), `${noun} added.`)) newValue = '';
+		if (await run(() => create(newValue), t('lookup.added', { noun }))) newValue = '';
 	}
 	async function saveEdit(r: Row) {
 		if (!editValue.trim() || editValue.trim() === r.description) return void (editingId = null);
-		if (await run(() => update(r.id, editValue), `${noun} renamed.`)) editingId = null;
+		if (await run(() => update(r.id, editValue), t('lookup.renamed', { noun }))) editingId = null;
 	}
 	async function del(r: Row) {
-		if (counts[r.id]) return ui.error(`"${r.description}" is used by ${counts[r.id]} record(s) and cannot be deleted.`);
-		if (!(await ui.confirm({ title: `Delete ${noun.toLowerCase()}`, message: `Delete "${r.description}"?`, confirmLabel: 'Delete', danger: true }))) return;
-		await run(() => remove(r.id), `${noun} deleted.`);
+		const label = tl(r.description);
+		if (counts[r.id]) return ui.error(t('lookup.inUse', { name: label, count: counts[r.id] }));
+		if (
+			!(await ui.confirm({
+				title: t('lookup.deleteTitle', { noun: noun.toLowerCase() }),
+				message: t('lookup.deleteMsg', { name: label }),
+				confirmLabel: t('common.delete'),
+				danger: true
+			}))
+		)
+			return;
+		await run(() => remove(r.id), t('lookup.deleted', { noun }));
 	}
 </script>
 
 <table class="data">
 	<thead>
-		<tr><th>Description</th><th class="num" style="width:110px">In use</th><th style="width:120px"></th></tr>
+		<tr><th>{t('common.description')}</th><th class="num" style="width:110px">{t('lookup.col.inUse')}</th><th style="width:120px"></th></tr>
 	</thead>
 	<tbody>
 		{#each rows as r (r.id)}
+			{@const shown = tl(r.description)}
 			<tr>
 				<td>
 					{#if editingId === r.id}
 						<!-- svelte-ignore a11y_autofocus -->
 						<input bind:value={editValue} autofocus onkeydown={(e) => { if (e.key === 'Enter') saveEdit(r); if (e.key === 'Escape') editingId = null; }} />
-					{:else if asStatus}<StatusBadge status={r.description} />
-					{:else}{r.description}{/if}
-					{#if isProtected(r)}<span class="muted small" title="Used by built-in app logic"> · system</span>{/if}
+					{:else}
+						{#if asStatus}<StatusBadge status={r.description} />
+						{:else}{shown}{/if}
+						{#if shown !== r.description}<span class="muted small"> ({r.description})</span>{/if}
+					{/if}
+					{#if isProtected(r)}<span class="muted small" title={t('lookup.systemTitle')}> · {t('lookup.system')}</span>{/if}
 				</td>
 				<td class="num">{counts[r.id] ?? '…'}</td>
 				<td class="num">
 					{#if editingId === r.id}
-						<button class="btn sm primary" onclick={() => saveEdit(r)}>Save</button>
-						<button class="btn sm ghost" onclick={() => (editingId = null)}>Cancel</button>
+						<button class="btn sm primary" onclick={() => saveEdit(r)}>{t('common.save')}</button>
+						<button class="btn sm ghost" onclick={() => (editingId = null)}>{t('common.cancel')}</button>
 					{:else}
-						<button class="icon-btn" title="Rename" disabled={isProtected(r)} onclick={() => ((editingId = r.id), (editValue = r.description))}><Icon name="edit" size={14} /></button>
-						<button class="icon-btn" title="Delete" disabled={isProtected(r)} onclick={() => del(r)}><Icon name="trash" size={14} /></button>
+						<button class="icon-btn" title={t('common.rename')} disabled={isProtected(r)} onclick={() => ((editingId = r.id), (editValue = r.description))}><Icon name="edit" size={14} /></button>
+						<button class="icon-btn" title={t('common.delete')} disabled={isProtected(r)} onclick={() => del(r)}><Icon name="trash" size={14} /></button>
 					{/if}
 				</td>
 			</tr>
@@ -110,8 +124,8 @@
 </table>
 
 <form class="add row" onsubmit={add}>
-	<input bind:value={newValue} placeholder="New {noun.toLowerCase()}…" />
-	<button class="btn" disabled={!newValue.trim()}><Icon name="plus" size={13} /> Add</button>
+	<input bind:value={newValue} placeholder={t('lookup.newPh', { noun: noun.toLowerCase() })} />
+	<button class="btn" disabled={!newValue.trim()}><Icon name="plus" size={13} /> {t('common.add')}</button>
 </form>
 
 <style>

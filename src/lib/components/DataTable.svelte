@@ -9,6 +9,7 @@
 
 <script lang="ts" generics="T extends { id: number }">
 	import type { Snippet } from 'svelte';
+	import { t } from '../i18n';
 
 	let {
 		columns,
@@ -16,7 +17,7 @@
 		selectedId = null,
 		onselect,
 		cell,
-		empty = 'No records found.',
+		empty = t('common.noRecords'),
 		loading = false
 	}: {
 		columns: Column[];
@@ -61,6 +62,6 @@
 		</tbody>
 	</table>
 	{#if !rows.length}
-		<div class="empty">{loading ? 'Loading…' : empty}</div>
+		<div class="empty">{loading ? t('common.loading') : empty}</div>
 	{/if}
 </div>

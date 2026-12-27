@@ -5,6 +5,7 @@
 	import { session } from '#lib/stores/session.svelte.ts';
 	import { field } from '#lib/utils/format.ts';
 	import { ui } from '#lib/stores/ui.svelte.ts';
+	import { t, tl } from '#lib/i18n/index.ts';
 	import { fmtDate } from '#lib/utils/dates.ts';
 	import type { SafeUser } from '#lib/types/index.ts';
 	import AdminGuard from '#lib/components/AdminGuard.svelte';
@@ -28,21 +29,21 @@
 
 	/** Role pills map onto `user_types.description`. */
 	const ROLE_PILLS: { value: UserRoleFilter; label: string }[] = [
-		{ value: 'all', label: 'All Users' },
-		{ value: 'Admin', label: 'Administrators' },
-		{ value: 'Technician', label: 'Technicians' },
-		{ value: 'Reception', label: 'Reception & Intake' },
-		{ value: 'Field Agent', label: 'Field Agents' }
+		{ value: 'all', label: t('users.filter.all') },
+		{ value: 'Admin', label: t('users.filter.admin') },
+		{ value: 'Technician', label: t('users.filter.tech') },
+		{ value: 'Reception', label: t('users.filter.reception') },
+		{ value: 'Field Agent', label: t('users.filter.field') }
 	];
 
 	const COLUMNS: Column[] = [
-		{ key: 'full_name', label: 'Staff member' },
-		{ key: 'user_name', label: 'User name', width: '140px' },
-		{ key: 'user_type', label: 'Role', width: '130px' },
-		{ key: 'status', label: 'Status', width: '110px' },
-		{ key: 'email', label: 'Email' },
-		{ key: 'phone', label: 'Phone', width: '140px' },
-		{ key: 'created_at', label: 'Created', width: '120px' }
+		{ key: 'full_name', label: t('users.col.member') },
+		{ key: 'user_name', label: t('users.col.userName'), width: '140px' },
+		{ key: 'user_type', label: t('users.col.role'), width: '130px' },
+		{ key: 'status', label: t('common.status'), width: '110px' },
+		{ key: 'email', label: t('common.email') },
+		{ key: 'phone', label: t('common.phone'), width: '140px' },
+		{ key: 'created_at', label: t('common.created'), width: '120px' }
 	];
 
 	async function load() {
@@ -73,7 +74,7 @@
 		drawerOpen = true;
 	}
 	async function saved(id: number) {
-		ui.toast(editing ? 'User updated.' : 'User created.');
+		ui.toast(editing ? t('users.updated') : t('users.created'));
 		await load();
 		editing = all.find((u) => u.id === id) ?? null;
 		if (!editing) drawerOpen = false;
@@ -81,9 +82,9 @@
 </script>
 
 <AdminGuard>
-	<PageHeader title="User Management" subtitle="Staff directory, roles and sign-in access">
+	<PageHeader title={t('users.title')} subtitle={t('users.subtitle')}>
 		{#snippet actions()}
-			<button class="btn primary" onclick={openNew}><Icon name="plus" size={14} /> New user</button>
+			<button class="btn primary" onclick={openNew}><Icon name="plus" size={14} /> {t('users.new')}</button>
 		{/snippet}
 	</PageHeader>
 
@@ -91,19 +92,20 @@
 		<div class="toolbar">
 			<FilterPills options={pills} bind:value={f.role} />
 			<span class="spacer"></span>
-			<SearchInput bind:value={f.search} placeholder="Search name, user name, email, phone" width={300} />
+			<SearchInput bind:value={f.search} placeholder={t('users.searchPh')} width={300} />
 		</div>
 
 		<div class="card table-card">
-			<DataTable columns={COLUMNS} {rows} {loading} selectedId={drawerOpen ? editing?.id : null} onselect={openEdit} empty="No staff match these filters.">
+			<DataTable columns={COLUMNS} {rows} {loading} selectedId={drawerOpen ? editing?.id : null} onselect={openEdit} empty={t('users.empty')}>
 				{#snippet cell(u, c)}
 					{#if c.key === 'full_name'}
 						<div class="row">
 							<Avatar name={u.full_name} src={u.image_url} size={26} />
 							<span style="font-weight:600">{u.full_name}</span>
-							{#if u.id === session.user?.id}<span class="muted small">(you)</span>{/if}
+							{#if u.id === session.user?.id}<span class="muted small">{t('common.you')}</span>{/if}
 						</div>
 					{:else if c.key === 'user_name'}<span class="mono">{u.user_name}</span>
+					{:else if c.key === 'user_type'}{tl(u.user_type)}
 					{:else if c.key === 'status'}<StatusBadge status={u.status} />
 					{:else if c.key === 'created_at'}<span class="tabular">{fmtDate(u.created_at)}</span>
 					{:else}{field(u, c.key)}{/if}
@@ -114,8 +116,8 @@
 
 	<Drawer
 		open={drawerOpen}
-		title={editing ? 'Edit user' : 'New user'}
-		subtitle={editing ? `@${editing.user_name} · created ${fmtDate(editing.created_at)}` : 'Create a staff sign-in'}
+		title={editing ? t('users.editTitle') : t('users.new')}
+		subtitle={editing ? t('users.editSubtitle', { user: editing.user_name, date: fmtDate(editing.created_at) }) : t('users.newSubtitle')}
 		onclose={() => (drawerOpen = false)}
 	>
 		<UserForm user={editing} formId="user-form" onsaved={saved} />
@@ -123,12 +125,12 @@
 			{#key editing.id}<PasswordResetForm user={editing} />{/key}
 		{/if}
 		{#snippet footer()}
-			<button class="btn" onclick={() => (drawerOpen = false)}>Close</button>
-			<button class="btn primary" type="submit" form="user-form">{editing ? 'Save changes' : 'Create user'}</button>
+			<button class="btn" onclick={() => (drawerOpen = false)}>{t('common.close')}</button>
+			<button class="btn primary" type="submit" form="user-form">{editing ? t('common.saveChanges') : t('users.create')}</button>
 		{/snippet}
 	</Drawer>
 	{#if lookupStore.userTypes.length === 0}
-		<p class="form-error">No user types defined — add some under Lookups & Settings.</p>
+		<p class="form-error">{t('users.noTypes')}</p>
 	{/if}
 </AdminGuard>
 

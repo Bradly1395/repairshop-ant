@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { t } from '../i18n';
 	import Icon from './Icon.svelte';
 	let {
 		value = $bindable(''),
-		placeholder = 'Search…',
+		placeholder = t('common.search'),
 		width = 260
 	}: { value: string; placeholder?: string; width?: number } = $props();
 </script>

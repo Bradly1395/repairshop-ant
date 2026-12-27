@@ -2,6 +2,7 @@
  * Password hashing facade. In the app it calls the Rust Argon2id commands (`src-tauri/src/auth.rs`),
  * so plaintext never touches the database. Tests can inject another implementation.
  */
+import { t } from '../i18n';
 
 export interface PasswordHasher {
 	hash(password: string): Promise<string>;
@@ -38,7 +39,7 @@ export function verifyPassword(password: string, hash: string): Promise<boolean>
 /** Returns an error message, or null when the pair is acceptable. */
 export function validateNewPassword(password: string, confirm: string): string | null {
 	if (password.length < MIN_PASSWORD_LENGTH)
-		return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
-	if (password !== confirm) return 'Passwords do not match.';
+		return t('password.tooShort', { min: MIN_PASSWORD_LENGTH });
+	if (password !== confirm) return t('password.mismatch');
 	return null;
 }

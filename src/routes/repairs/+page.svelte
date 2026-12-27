@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { repairs as repo, users as usersRepo } from '#lib/db/index.ts';
 	import { filters } from '#lib/stores/filters.svelte.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 	import { money } from '#lib/utils/costs.ts';
 	import { fmtDate } from '#lib/utils/dates.ts';
 	import type { RepairListItem } from '#lib/types/index.ts';
@@ -52,21 +53,21 @@
 	}
 </script>
 
-<PageHeader title="Repairs" subtitle="Bench ticket queue — intake through return">
+<PageHeader title={t('repairs.title')} subtitle={t('repairs.subtitle')}>
 	{#snippet actions()}
-		<button class="btn primary" onclick={() => open('new')}><Icon name="plus" size={14} /> New ticket</button>
+		<button class="btn primary" onclick={() => open('new')}><Icon name="plus" size={14} /> {t('repairs.new')}</button>
 	{/snippet}
 </PageHeader>
 
 <div class="split">
 	<section class="queue">
 		<div class="filters">
-			<SearchInput bind:value={f.search} placeholder="Ticket, customer, serial, invoice…" width={9999} />
+			<SearchInput bind:value={f.search} placeholder={t('repairs.searchPh')} width={9999} />
 			<div class="row">
-				<StatusSelect type="repair" bind:value={f.statusId} allowNone placeholder="All statuses" />
-				<IdSelect bind:value={f.technicianId} options={techs} placeholder="Any technician" />
+				<StatusSelect type="repair" bind:value={f.statusId} allowNone placeholder={t('common.allStatuses')} />
+				<IdSelect bind:value={f.technicianId} options={techs} placeholder={t('repairs.anyTech')} />
 			</div>
-			<label class="row small"><input type="checkbox" bind:checked={f.openOnly} /> Hide returned & cancelled</label>
+			<label class="row small"><input type="checkbox" bind:checked={f.openOnly} /> {t('repairs.hideClosed')}</label>
 		</div>
 
 		<div class="card list">
@@ -83,17 +84,17 @@
 						<span class="tabular">{money(r.total_cost)}</span>
 					</div>
 					<div class="row muted small">
-						<span class="clip">{r.equipment_label ?? 'No device'}</span>
+						<span class="clip">{repo.repairEquipmentLabel(r) || t('repairs.noDevice')}</span>
 						<span class="spacer"></span>
 						<span class="tabular">{fmtDate(r.date_opened)}</span>
 					</div>
-					{#if r.repaired_by}<div class="muted small">Tech: {r.repaired_by}</div>{/if}
+					{#if r.repaired_by}<div class="muted small">{t('repairs.tech', { name: r.repaired_by })}</div>{/if}
 				</button>
 			{:else}
-				<div class="empty">{loading ? 'Loading…' : 'No tickets match these filters.'}</div>
+				<div class="empty">{loading ? t('common.loading') : t('repairs.empty')}</div>
 			{/each}
 		</div>
-		<div class="muted small tabular">{rows.length} ticket{rows.length === 1 ? '' : 's'}</div>
+		<div class="muted small tabular">{tn('repairs.count', rows.length)}</div>
 	</section>
 
 	<section class="detail">
@@ -104,8 +105,8 @@
 		{:else}
 			<div class="card empty placeholder">
 				<Icon name="wrench" size={28} />
-				<p>Select a ticket from the queue, or start a new intake.</p>
-				<button class="btn primary" onclick={() => open('new')}><Icon name="plus" size={14} /> New ticket</button>
+				<p>{t('repairs.placeholder')}</p>
+				<button class="btn primary" onclick={() => open('new')}><Icon name="plus" size={14} /> {t('repairs.new')}</button>
 			</div>
 		{/if}
 	</section>

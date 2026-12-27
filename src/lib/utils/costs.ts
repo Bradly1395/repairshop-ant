@@ -1,4 +1,5 @@
 /** Pure cost helpers shared by the line-item editor and the repairs repository. */
+import { localeTag } from '../i18n';
 
 export function round2(n: number): number {
 	return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -28,7 +29,14 @@ export function repairTotals(
 	return { parts_cost, labor_cost, total_cost: round2(parts_cost + labor_cost) };
 }
 
-const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const moneyFormatters = new Map<string, Intl.NumberFormat>();
+/** USD amount formatted for the active UI locale. */
 export function money(n: number | null | undefined): string {
-	return fmt.format(toNumber(n));
+	const tag = localeTag();
+	let f = moneyFormatters.get(tag);
+	if (!f) {
+		f = new Intl.NumberFormat(tag, { style: 'currency', currency: 'USD' });
+		moneyFormatters.set(tag, f);
+	}
+	return f.format(toNumber(n));
 }

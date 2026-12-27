@@ -4,6 +4,7 @@
 	import { lookupStore } from '#lib/stores/lookups.svelte.ts';
 	import { field } from '#lib/utils/format.ts';
 	import { ui } from '#lib/stores/ui.svelte.ts';
+	import { t, tl, tn } from '#lib/i18n/index.ts';
 	import type { EquipmentListItem } from '#lib/types/index.ts';
 	import DataTable, { type Column } from '#lib/components/DataTable.svelte';
 	import Drawer from '#lib/components/Drawer.svelte';
@@ -21,15 +22,15 @@
 	let drawer = $state<{ open: boolean; item: EquipmentListItem | null }>({ open: false, item: null });
 
 	const COLUMNS: Column[] = [
-		{ key: 'type', label: 'Type', width: '110px' },
-		{ key: 'make', label: 'Make / model' },
-		{ key: 'serial_number', label: 'Serial', width: '150px' },
-		{ key: 'specs', label: 'CPU · RAM · Drive' },
-		{ key: 'client_name', label: 'Owner' },
-		{ key: 'status', label: 'Status', width: '130px' }
+		{ key: 'type', label: t('common.type'), width: '110px' },
+		{ key: 'make', label: t('common.makeModel') },
+		{ key: 'serial_number', label: t('common.serial'), width: '150px' },
+		{ key: 'specs', label: t('equipment.col.specs') },
+		{ key: 'client_name', label: t('equipment.col.owner') },
+		{ key: 'status', label: t('common.status'), width: '130px' }
 	];
 
-	const typeOptions = $derived(lookupStore.equipmentTypes.map((t) => ({ id: t.id, label: t.description })));
+	const typeOptions = $derived(lookupStore.equipmentTypes.map((x) => ({ id: x.id, label: tl(x.description) })));
 
 	async function load() {
 		loading = true;
@@ -42,14 +43,22 @@
 	});
 
 	async function saved() {
-		ui.toast(drawer.item ? 'Device updated.' : 'Device registered.');
+		ui.toast(drawer.item ? t('devices.updated') : t('equipment.registered'));
 		drawer.open = false;
 		await load();
 	}
 	async function remove() {
 		const item = drawer.item;
 		if (!item) return;
-		if (!(await ui.confirm({ title: 'Delete device', message: 'Devices referenced by repair tickets cannot be deleted. Continue?', confirmLabel: 'Delete', danger: true }))) return;
+		if (
+			!(await ui.confirm({
+				title: t('devices.deleteTitle'),
+				message: t('equipment.deleteMsg'),
+				confirmLabel: t('common.delete'),
+				danger: true
+			}))
+		)
+			return;
 		try {
 			await repo.deleteEquipment(item.id);
 			drawer.open = false;
@@ -60,24 +69,25 @@
 	}
 </script>
 
-<PageHeader title="Equipment Registry" subtitle="Every customer device the shop has handled">
+<PageHeader title={t('equipment.title')} subtitle={t('equipment.subtitle')}>
 	{#snippet actions()}
-		<button class="btn primary" onclick={() => (drawer = { open: true, item: null })}><Icon name="plus" size={14} /> Register device</button>
+		<button class="btn primary" onclick={() => (drawer = { open: true, item: null })}><Icon name="plus" size={14} /> {t('equipment.register')}</button>
 	{/snippet}
 </PageHeader>
 
 <div class="content">
 	<div class="toolbar">
-		<SearchInput bind:value={f.search} placeholder="Search make, model, serial, owner" width={300} />
-		<IdSelect bind:value={f.typeId} options={typeOptions} placeholder="All types" />
-		<StatusSelect type="equipment" bind:value={f.statusId} allowNone placeholder="All statuses" />
+		<SearchInput bind:value={f.search} placeholder={t('equipment.searchPh')} width={300} />
+		<IdSelect bind:value={f.typeId} options={typeOptions} placeholder={t('equipment.allTypes')} />
+		<StatusSelect type="equipment" bind:value={f.statusId} allowNone placeholder={t('common.allStatuses')} />
 		<span class="spacer"></span>
-		<span class="muted small tabular">{rows.length} device{rows.length === 1 ? '' : 's'}</span>
+		<span class="muted small tabular">{tn('equipment.count', rows.length)}</span>
 	</div>
 	<div class="card fill">
-		<DataTable columns={COLUMNS} {rows} {loading} selectedId={drawer.open ? drawer.item?.id : null} onselect={(r) => (drawer = { open: true, item: r })} empty="No devices match these filters.">
+		<DataTable columns={COLUMNS} {rows} {loading} selectedId={drawer.open ? drawer.item?.id : null} onselect={(r) => (drawer = { open: true, item: r })} empty={t('equipment.empty')}>
 			{#snippet cell(r, c)}
-				{#if c.key === 'make'}<strong>{[r.make, r.model].filter(Boolean).join(' ') || '—'}</strong>
+				{#if c.key === 'type'}{r.type ? tl(r.type) : '—'}
+				{:else if c.key === 'make'}<strong>{[r.make, r.model].filter(Boolean).join(' ') || '—'}</strong>
 				{:else if c.key === 'serial_number'}<span class="mono">{r.serial_number ?? '—'}</span>
 				{:else if c.key === 'specs'}<span class="muted">{[r.cpu, r.ram, r.drive].filter(Boolean).join(' · ') || '—'}</span>
 				{:else if c.key === 'status'}<StatusBadge status={r.status} />
@@ -87,12 +97,12 @@
 	</div>
 </div>
 
-<Drawer open={drawer.open} title={drawer.item ? 'Edit device' : 'Register device'} subtitle={drawer.item?.client_name} onclose={() => (drawer.open = false)}>
+<Drawer open={drawer.open} title={drawer.item ? t('devices.editTitle') : t('equipment.register')} subtitle={drawer.item?.client_name} onclose={() => (drawer.open = false)}>
 	<EquipmentForm equipment={drawer.item} formId="equipment-form" onsaved={saved} />
 	{#snippet footer()}
-		{#if drawer.item}<button class="btn danger" onclick={remove}><Icon name="trash" size={13} /> Delete</button><span class="spacer"></span>{/if}
-		<button class="btn" onclick={() => (drawer.open = false)}>Cancel</button>
-		<button class="btn primary" type="submit" form="equipment-form">Save device</button>
+		{#if drawer.item}<button class="btn danger" onclick={remove}><Icon name="trash" size={13} /> {t('common.delete')}</button><span class="spacer"></span>{/if}
+		<button class="btn" onclick={() => (drawer.open = false)}>{t('common.cancel')}</button>
+		<button class="btn primary" type="submit" form="equipment-form">{t('devices.save')}</button>
 	{/snippet}
 </Drawer>
 

@@ -3,16 +3,18 @@
 	import { NAV } from '../nav';
 	import { session } from '../stores/session.svelte';
 	import { ui } from '../stores/ui.svelte';
+	import { t, tl } from '../i18n';
 	import Avatar from './Avatar.svelte';
 	import Icon from './Icon.svelte';
+	import LanguageSwitcher from './LanguageSwitcher.svelte';
 
 	const items = $derived(NAV.filter((n) => !n.adminOnly || session.isAdmin));
 
 	async function signOut() {
 		const ok = await ui.confirm({
-			title: 'Switch user',
-			message: 'Sign out so another staff member can sign in?',
-			confirmLabel: 'Sign out'
+			title: t('nav.switchUser'),
+			message: t('nav.switchUserMsg'),
+			confirmLabel: t('nav.signOut')
 		});
 		if (ok) session.logout();
 	}
@@ -23,7 +25,7 @@
 		<span class="logo"><Icon name="wrench" size={16} /></span>
 		<div>
 			<div class="name">RepairDesk</div>
-			<div class="tag">PC Repair Shop</div>
+			<div class="tag">{t('app.tagline')}</div>
 		</div>
 	</div>
 
@@ -32,7 +34,7 @@
 			<li>
 				<a href={n.href} class:active={page.url.pathname.startsWith(n.href)}>
 					<Icon name={n.icon} />
-					<span>{n.label}</span>
+					<span>{t(n.labelKey)}</span>
 				</a>
 			</li>
 		{/each}
@@ -40,14 +42,18 @@
 
 	<div class="spacer"></div>
 
+	<div class="lang-box">
+		<LanguageSwitcher dark />
+	</div>
+
 	{#if session.user}
 		<div class="me">
 			<Avatar name={session.user.full_name} src={session.user.image_url} size={34} />
 			<div class="who">
 				<div class="full">{session.user.full_name}</div>
-				<div class="role">{session.user.user_type} · @{session.user.user_name}</div>
+				<div class="role">{tl(session.user.user_type)} · @{session.user.user_name}</div>
 			</div>
-			<button class="out" title="Sign out / switch user" onclick={signOut}>
+			<button class="out" title={t('nav.signOutTitle')} onclick={signOut}>
 				<Icon name="logout" />
 			</button>
 		</div>
@@ -117,6 +123,9 @@
 	}
 	a.active :global(svg) {
 		color: #5eead4;
+	}
+	.lang-box {
+		padding: 0 8px 10px;
 	}
 	.me {
 		display: flex;

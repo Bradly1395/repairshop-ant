@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ui } from '../stores/ui.svelte';
+	import { t } from '../i18n';
 	import Modal from './Modal.svelte';
 
 	const req = $derived(ui.confirmRequest);
@@ -9,9 +10,9 @@
 	<Modal open title={req.title} width={420} onclose={() => req.resolve(false)}>
 		<p style="margin:0">{req.message}</p>
 		{#snippet footer()}
-			<button class="btn" onclick={() => req.resolve(false)}>Cancel</button>
+			<button class="btn" onclick={() => req.resolve(false)}>{t('common.cancel')}</button>
 			<button class="btn {req.danger ? 'danger' : 'primary'}" onclick={() => req.resolve(true)}>
-				{req.confirmLabel ?? 'Confirm'}
+				{req.confirmLabel ?? t('common.confirm')}
 			</button>
 		{/snippet}
 	</Modal>

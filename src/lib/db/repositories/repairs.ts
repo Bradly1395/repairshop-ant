@@ -4,13 +4,15 @@
  *   total_price = quantity × unit_price;  parts_cost = Σ total_price;  total_cost = parts + labor.
  */
 import { db, nn, scalar, selectOne } from '../client';
+import { tl } from '../../i18n';
 import { lineTotal, repairTotals, toNumber } from '../../utils/costs';
 import type { Id, RepairInput, RepairListItem, RepairPart, RepairPartDraft } from '../../types';
 
 const SELECT = `
 	SELECT r.*,
 	       c.full_name AS client_name, c.phone AS client_phone,
-	       NULLIF(TRIM(COALESCE(et.description || ' · ', '') || COALESCE(e.make, '') || ' ' || COALESCE(e.model, '')), '') AS equipment_label,
+	       et.description AS equipment_type,
+	       NULLIF(TRIM(COALESCE(e.make, '') || ' ' || COALESCE(e.model, '')), '') AS equipment_label,
 	       s.description AS status,
 	       ur.full_name AS received_by, up.full_name AS repaired_by, ut.full_name AS returned_by
 	FROM repairs r
@@ -21,6 +23,16 @@ const SELECT = `
 	LEFT JOIN users ur ON ur.id = r.user_id_received
 	LEFT JOIN users up ON up.id = r.user_id_repaired
 	LEFT JOIN users ut ON ut.id = r.user_id_returned`;
+
+/** Localized "Type · Make Model" label for a repair row, or '' when no device is attached. */
+export function repairEquipmentLabel(r: {
+	equipment_type?: string | null;
+	equipment_label?: string | null;
+}): string {
+	return [r.equipment_type ? tl(r.equipment_type) : '', r.equipment_label ?? '']
+		.filter(Boolean)
+		.join(' · ');
+}
 
 export interface RepairFilter {
 	search?: string;

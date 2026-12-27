@@ -5,6 +5,7 @@
  * `tauri-plugin-sql` (see `tauri-client.ts`); in Node tests it can be swapped for any SQLite
  * driver via `setClient()`. Always use `?` positional placeholders.
  */
+import { t } from '../i18n';
 
 export interface ExecResult {
 	rowsAffected: number;
@@ -52,10 +53,12 @@ export function nn<T>(v: T): T | null {
 export function friendlyDbError(e: unknown): string {
 	const msg = e instanceof Error ? e.message : String(e);
 	if (/FOREIGN KEY constraint failed/i.test(msg))
-		return 'This record is referenced by other records and cannot be removed or changed that way.';
-	if (/UNIQUE constraint failed: users\.user_name/i.test(msg)) return 'That user name is already taken.';
-	if (/UNIQUE constraint failed: repairs\.ticket_number/i.test(msg)) return 'That ticket number already exists.';
-	if (/UNIQUE constraint failed/i.test(msg)) return 'A record with that value already exists.';
+		return t('errors.fk');
+	if (/UNIQUE constraint failed: users\.user_name/i.test(msg)) return t('errors.userNameTaken');
+	if (/UNIQUE constraint failed: repairs\.ticket_number/i.test(msg)) return t('errors.ticketTaken');
+	if (/UNIQUE constraint failed/i.test(msg)) return t('errors.unique');
+	const scoped = msg.match(/STATUS_SCOPE: (\w+) requires a status of type "(\w+)"/);
+	if (scoped) return t('errors.statusScope', { table: scoped[1], scope: scoped[2] });
 	const scope = msg.match(/STATUS_SCOPE: (.+)/);
 	if (scope) return scope[1];
 	return msg;

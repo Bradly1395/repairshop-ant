@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { customers as customersRepo, equipment as repo, friendlyDbError } from '../db/index';
 	import { lookupStore } from '../stores/lookups.svelte';
+	import { t, tl } from '../i18n';
 	import type { Equipment, Input } from '../types';
 	import IdSelect from './IdSelect.svelte';
 	import StatusSelect from './StatusSelect.svelte';
@@ -50,13 +51,13 @@
 		error = '';
 	});
 
-	const typeOptions = $derived(lookupStore.equipmentTypes.map((t) => ({ id: t.id, label: t.description })));
+	const typeOptions = $derived(lookupStore.equipmentTypes.map((x) => ({ id: x.id, label: tl(x.description) })));
 
 	async function submit(ev: SubmitEvent) {
 		ev.preventDefault();
 		error = '';
-		if (!form.client_id) return void (error = 'Select the customer who owns this device.');
-		if (!form.make?.trim() && !form.model?.trim()) return void (error = 'Enter at least a make or model.');
+		if (!form.client_id) return void (error = t('eqForm.err.owner'));
+		if (!form.make?.trim() && !form.model?.trim()) return void (error = t('eqForm.err.makeModel'));
 		try {
 			onsaved(await repo.saveEquipment(form as Input<Equipment>, equipment?.id));
 		} catch (err) {
@@ -68,18 +69,18 @@
 <form id={formId} class="form-grid" onsubmit={submit}>
 	{#if error}<div class="form-error span-all">{error}</div>{/if}
 	<label class="field span-all">
-		<span class="req">Owner (customer)</span>
-		<IdSelect bind:value={form.client_id} options={customerOptions} disabled={lockClient} placeholder="— Select customer —" />
+		<span class="req">{t('eqForm.owner')}</span>
+		<IdSelect bind:value={form.client_id} options={customerOptions} disabled={lockClient} placeholder={t('common.selectCustomer')} />
 	</label>
-	<label class="field"><span>Type</span><IdSelect bind:value={form.type_id} options={typeOptions} /></label>
-	<label class="field"><span>Status</span><StatusSelect type="equipment" bind:value={form.status_id} allowNone /></label>
-	<label class="field"><span>Make</span><input bind:value={form.make} placeholder="Dell, HP, Lenovo…" /></label>
-	<label class="field"><span>Model</span><input bind:value={form.model} /></label>
-	<label class="field span-all"><span>Serial number</span><input class="mono" bind:value={form.serial_number} /></label>
+	<label class="field"><span>{t('common.type')}</span><IdSelect bind:value={form.type_id} options={typeOptions} /></label>
+	<label class="field"><span>{t('common.status')}</span><StatusSelect type="equipment" bind:value={form.status_id} allowNone /></label>
+	<label class="field"><span>{t('eqForm.make')}</span><input bind:value={form.make} placeholder={t('eqForm.makePh')} /></label>
+	<label class="field"><span>{t('eqForm.model')}</span><input bind:value={form.model} /></label>
+	<label class="field span-all"><span>{t('eqForm.serial')}</span><input class="mono" bind:value={form.serial_number} /></label>
 
-	<div class="form-section">Specifications</div>
-	<label class="field"><span>CPU</span><input bind:value={form.cpu} /></label>
-	<label class="field"><span>RAM</span><input bind:value={form.ram} placeholder="16 GB DDR4" /></label>
-	<label class="field span-all"><span>Drive</span><input bind:value={form.drive} placeholder="512 GB NVMe SSD" /></label>
-	<label class="field span-all"><span>Condition notes</span><textarea rows="3" bind:value={form.condition_notes} placeholder="Scratches, missing keys, cracked hinge…"></textarea></label>
+	<div class="form-section">{t('eqForm.specs')}</div>
+	<label class="field"><span>{t('eqForm.cpu')}</span><input bind:value={form.cpu} /></label>
+	<label class="field"><span>{t('eqForm.ram')}</span><input bind:value={form.ram} placeholder={t('eqForm.ramPh')} /></label>
+	<label class="field span-all"><span>{t('eqForm.drive')}</span><input bind:value={form.drive} placeholder={t('eqForm.drivePh')} /></label>
+	<label class="field span-all"><span>{t('eqForm.notes')}</span><textarea rows="3" bind:value={form.condition_notes} placeholder={t('eqForm.notesPh')}></textarea></label>
 </form>

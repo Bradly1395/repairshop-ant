@@ -1,18 +1,19 @@
 import type { IconName } from './components/Icon.svelte';
+import type { MessageKey } from './i18n';
 
 export interface NavItem {
 	href: string;
-	label: string;
+	labelKey: MessageKey;
 	icon: IconName;
 	/** Restricted to the Admin user type. */
 	adminOnly?: boolean;
 }
 
 export const NAV: NavItem[] = [
-	{ href: '/repairs', label: 'Repairs', icon: 'wrench' },
-	{ href: '/field-jobs', label: 'Field Jobs', icon: 'truck' },
-	{ href: '/customers', label: 'Customers & Devices', icon: 'users' },
-	{ href: '/equipment', label: 'Equipment Registry', icon: 'monitor' },
-	{ href: '/users', label: 'User Management', icon: 'shield', adminOnly: true },
-	{ href: '/settings', label: 'Lookups & Settings', icon: 'settings', adminOnly: true }
+	{ href: '/repairs', labelKey: 'nav.repairs', icon: 'wrench' },
+	{ href: '/field-jobs', labelKey: 'nav.fieldJobs', icon: 'truck' },
+	{ href: '/customers', labelKey: 'nav.customers', icon: 'users' },
+	{ href: '/equipment', labelKey: 'nav.equipment', icon: 'monitor' },
+	{ href: '/users', labelKey: 'nav.users', icon: 'shield', adminOnly: true },
+	{ href: '/settings', labelKey: 'nav.settings', icon: 'settings', adminOnly: true }
 ];

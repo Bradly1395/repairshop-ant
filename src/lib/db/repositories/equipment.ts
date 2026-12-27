@@ -1,4 +1,5 @@
 import { db, nn, selectOne } from '../client';
+import { t, tl } from '../../i18n';
 import type { Equipment, EquipmentListItem, Id, Input } from '../../types';
 
 const SELECT = `
@@ -38,10 +39,10 @@ export function getEquipment(id: Id): Promise<EquipmentListItem | null> {
 	return selectOne<EquipmentListItem>(`${SELECT} WHERE e.id = ?`, [id]);
 }
 
-/** Human-readable device label, e.g. "Laptop · Dell Latitude 5420 (SN ABC123)". */
+/** Human-readable device label, e.g. "Laptop · Dell Latitude 5420 (S/N: ABC123)". */
 export function equipmentLabel(e: Partial<EquipmentListItem>): string {
-	const name = [e.make, e.model].filter(Boolean).join(' ') || 'Unnamed device';
-	return `${e.type ? e.type + ' · ' : ''}${name}${e.serial_number ? ` (SN ${e.serial_number})` : ''}`;
+	const name = [e.make, e.model].filter(Boolean).join(' ') || t('common.unnamedDevice');
+	return `${e.type ? tl(e.type) + ' · ' : ''}${name}${e.serial_number ? ` (${t('wo.sn', { sn: e.serial_number })})` : ''}`;
 }
 
 export async function saveEquipment(e: Input<Equipment>, id?: Id): Promise<Id> {

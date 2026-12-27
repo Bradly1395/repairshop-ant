@@ -4,6 +4,7 @@
 	import { filters } from '#lib/stores/filters.svelte.ts';
 	import { field } from '#lib/utils/format.ts';
 	import { ui } from '#lib/stores/ui.svelte.ts';
+	import { t, tl } from '#lib/i18n/index.ts';
 	import { money } from '#lib/utils/costs.ts';
 	import { fmtDate } from '#lib/utils/dates.ts';
 	import type { CustomerListItem, EquipmentListItem, RepairListItem } from '#lib/types/index.ts';
@@ -30,17 +31,24 @@
 	const selected = $derived(rows.find((r) => r.id === selectedId) ?? null);
 
 	const COLUMNS: Column[] = [
-		{ key: 'full_name', label: 'Customer' },
-		{ key: 'phone', label: 'Phone', width: '130px' },
-		{ key: 'contact_person', label: 'Contact' },
-		{ key: 'equipment_count', label: 'Devices', align: 'right', width: '80px' },
-		{ key: 'open_repairs', label: 'Open tickets', align: 'right', width: '100px' }
+		{ key: 'full_name', label: t('common.customer') },
+		{ key: 'phone', label: t('common.phone'), width: '130px' },
+		{ key: 'contact_person', label: t('common.contact') },
+		{ key: 'equipment_count', label: t('customers.col.devices'), align: 'right', width: '80px' },
+		{ key: 'open_repairs', label: t('customers.col.openTickets'), align: 'right', width: '100px' }
 	];
 	const DEVICE_COLUMNS: Column[] = [
-		{ key: 'type', label: 'Type', width: '100px' },
-		{ key: 'make', label: 'Make / model' },
-		{ key: 'serial_number', label: 'Serial', width: '140px' },
-		{ key: 'status', label: 'Status', width: '120px' }
+		{ key: 'type', label: t('common.type'), width: '100px' },
+		{ key: 'make', label: t('common.makeModel') },
+		{ key: 'serial_number', label: t('common.serial'), width: '140px' },
+		{ key: 'status', label: t('common.status'), width: '120px' }
+	];
+	const HISTORY_COLUMNS: Column[] = [
+		{ key: 'ticket_number', label: t('common.ticket'), width: '120px' },
+		{ key: 'date_opened', label: t('common.opened'), width: '110px' },
+		{ key: 'equipment_label', label: t('common.device') },
+		{ key: 'status', label: t('common.status'), width: '130px' },
+		{ key: 'total_cost', label: t('common.total'), align: 'right', width: '90px' }
 	];
 
 	async function load() {
@@ -65,31 +73,42 @@
 	});
 
 	async function customerSaved(id: number) {
-		ui.toast(customerDrawer.customer ? 'Customer updated.' : 'Customer added.');
+		ui.toast(customerDrawer.customer ? t('customers.updated') : t('customers.added'));
 		customerDrawer.open = false;
 		await load();
 		selectedId = id;
 	}
 	async function deviceSaved() {
-		ui.toast(deviceDrawer.device ? 'Device updated.' : 'Device added.');
+		ui.toast(deviceDrawer.device ? t('devices.updated') : t('devices.added'));
 		deviceDrawer.open = false;
 		await Promise.all([load(), loadDetail(selectedId)]);
 	}
 	async function removeCustomer() {
 		if (!selected) return;
-		const ok = await ui.confirm({ title: 'Delete customer', message: `Delete ${selected.full_name}? Customers with devices, repairs or field jobs cannot be deleted.`, confirmLabel: 'Delete', danger: true });
+		const ok = await ui.confirm({
+			title: t('customers.deleteTitle'),
+			message: t('customers.deleteMsg', { name: selected.full_name }),
+			confirmLabel: t('common.delete'),
+			danger: true
+		});
 		if (!ok) return;
 		try {
 			await repo.deleteCustomer(selected.id);
 			selectedId = null;
-			ui.toast('Customer deleted.');
+			ui.toast(t('customers.deleted'));
 			await load();
 		} catch (e) {
 			ui.error(friendlyDbError(e));
 		}
 	}
 	async function removeDevice(d: EquipmentListItem) {
-		const ok = await ui.confirm({ title: 'Delete device', message: `Delete ${d.make ?? ''} ${d.model ?? ''}?`, confirmLabel: 'Delete', danger: true });
+		const name = [d.make, d.model].filter(Boolean).join(' ') || t('common.unnamedDevice');
+		const ok = await ui.confirm({
+			title: t('devices.deleteTitle'),
+			message: t('devices.deleteMsg', { name }),
+			confirmLabel: t('common.delete'),
+			danger: true
+		});
 		if (!ok) return;
 		try {
 			await equipmentRepo.deleteEquipment(d.id);
@@ -101,17 +120,17 @@
 	}
 </script>
 
-<PageHeader title="Customers & Devices" subtitle="Clients, their equipment and repair history">
+<PageHeader title={t('customers.title')} subtitle={t('customers.subtitle')}>
 	{#snippet actions()}
-		<button class="btn primary" onclick={() => (customerDrawer = { open: true, customer: null })}><Icon name="plus" size={14} /> New customer</button>
+		<button class="btn primary" onclick={() => (customerDrawer = { open: true, customer: null })}><Icon name="plus" size={14} /> {t('customers.new')}</button>
 	{/snippet}
 </PageHeader>
 
 <div class="split">
 	<section class="list">
-		<div class="toolbar"><SearchInput bind:value={f.search} placeholder="Search name, phone, email, contact" width={320} /></div>
+		<div class="toolbar"><SearchInput bind:value={f.search} placeholder={t('customers.searchPh')} width={320} /></div>
 		<div class="card fill">
-			<DataTable columns={COLUMNS} {rows} {loading} {selectedId} onselect={(r) => (selectedId = r.id)} empty="No customers yet.">
+			<DataTable columns={COLUMNS} {rows} {loading} {selectedId} onselect={(r) => (selectedId = r.id)} empty={t('customers.empty')}>
 				{#snippet cell(r, c)}
 					{#if c.key === 'full_name'}<strong>{r.full_name}</strong>{#if r.email}<div class="muted small">{r.email}</div>{/if}
 					{:else}{field(r, c.key)}{/if}
@@ -125,72 +144,72 @@
 			<div class="card">
 				<div class="card-head">
 					<h2 class="grow">{selected.full_name}</h2>
-					<button class="btn sm" onclick={() => (customerDrawer = { open: true, customer: selected })}><Icon name="edit" size={13} /> Edit</button>
-					<button class="btn sm danger" onclick={removeCustomer}><Icon name="trash" size={13} /></button>
+					<button class="btn sm" onclick={() => (customerDrawer = { open: true, customer: selected })}><Icon name="edit" size={13} /> {t('common.edit')}</button>
+					<button class="btn sm danger" onclick={removeCustomer} title={t('common.delete')}><Icon name="trash" size={13} /></button>
 				</div>
 				<dl class="card-body facts">
-					<dt>Phone</dt><dd>{selected.phone ?? '—'}</dd>
-					<dt>Email</dt><dd>{selected.email ?? '—'}</dd>
-					<dt>Contact</dt><dd>{selected.contact_person ?? '—'}</dd>
-					<dt>Address</dt><dd style="white-space:pre-line">{selected.address ?? '—'}</dd>
+					<dt>{t('common.phone')}</dt><dd>{selected.phone ?? '—'}</dd>
+					<dt>{t('common.email')}</dt><dd>{selected.email ?? '—'}</dd>
+					<dt>{t('common.contact')}</dt><dd>{selected.contact_person ?? '—'}</dd>
+					<dt>{t('common.address')}</dt><dd style="white-space:pre-line">{selected.address ?? '—'}</dd>
 				</dl>
 			</div>
 
 			<div class="card">
 				<div class="card-head">
-					<h3 class="grow">Devices <span class="muted tabular">({devices.length})</span></h3>
-					<button class="btn sm" onclick={() => (deviceDrawer = { open: true, device: null })}><Icon name="plus" size={13} /> Add device</button>
+					<h3 class="grow">{t('customers.devices')} <span class="muted tabular">({devices.length})</span></h3>
+					<button class="btn sm" onclick={() => (deviceDrawer = { open: true, device: null })}><Icon name="plus" size={13} /> {t('customers.addDevice')}</button>
 				</div>
-				<DataTable columns={DEVICE_COLUMNS} rows={devices} onselect={(d) => (deviceDrawer = { open: true, device: d })} empty="No devices registered.">
+				<DataTable columns={DEVICE_COLUMNS} rows={devices} onselect={(d) => (deviceDrawer = { open: true, device: d })} empty={t('customers.noDevices')}>
 					{#snippet cell(d, c)}
 						{#if c.key === 'make'}{[d.make, d.model].filter(Boolean).join(' ') || '—'}
 						{:else if c.key === 'serial_number'}<span class="mono">{d.serial_number ?? '—'}</span>
 						{:else if c.key === 'status'}<StatusBadge status={d.status} />
-						{:else}{d.type ?? '—'}{/if}
+						{:else}{d.type ? tl(d.type) : '—'}{/if}
 					{/snippet}
 				</DataTable>
 			</div>
 
 			<div class="card">
-				<div class="card-head"><h3 class="grow">Repair history <span class="muted tabular">({history.length})</span></h3></div>
+				<div class="card-head"><h3 class="grow">{t('customers.history')} <span class="muted tabular">({history.length})</span></h3></div>
 				<DataTable
-					columns={[{ key: 'ticket_number', label: 'Ticket', width: '120px' }, { key: 'date_opened', label: 'Opened', width: '110px' }, { key: 'equipment_label', label: 'Device' }, { key: 'status', label: 'Status', width: '130px' }, { key: 'total_cost', label: 'Total', align: 'right', width: '90px' }]}
+					columns={HISTORY_COLUMNS}
 					rows={history}
 					onselect={(r) => goto(`/repairs?id=${r.id}`)}
-					empty="No repairs on file."
+					empty={t('customers.noHistory')}
 				>
 					{#snippet cell(r, c)}
 						{#if c.key === 'ticket_number'}<span class="mono">{r.ticket_number}</span>
 						{:else if c.key === 'date_opened'}{fmtDate(r.date_opened)}
 						{:else if c.key === 'status'}<StatusBadge status={r.status} />
 						{:else if c.key === 'total_cost'}{money(r.total_cost)}
-						{:else}{r.equipment_label ?? '—'}{/if}
+						{:else}{repairsRepo.repairEquipmentLabel(r) || '—'}{/if}
 					{/snippet}
 				</DataTable>
 			</div>
 		{:else}
-			<div class="empty card">Select a customer to see their devices and repair history.</div>
+			<div class="empty card">{t('customers.selectPrompt')}</div>
 		{/if}
 	</section>
 </div>
 
-<Drawer open={customerDrawer.open} title={customerDrawer.customer ? 'Edit customer' : 'New customer'} width={480} onclose={() => (customerDrawer.open = false)}>
+<Drawer open={customerDrawer.open} title={customerDrawer.customer ? t('customers.editTitle') : t('customers.new')} width={480} onclose={() => (customerDrawer.open = false)}>
 	<CustomerForm customer={customerDrawer.customer} formId="customer-form" onsaved={customerSaved} />
 	{#snippet footer()}
-		<button class="btn" onclick={() => (customerDrawer.open = false)}>Cancel</button>
-		<button class="btn primary" type="submit" form="customer-form">Save customer</button>
+		<button class="btn" onclick={() => (customerDrawer.open = false)}>{t('common.cancel')}</button>
+		<button class="btn primary" type="submit" form="customer-form">{t('customers.saveBtn')}</button>
 	{/snippet}
 </Drawer>
 
-<Drawer open={deviceDrawer.open} title={deviceDrawer.device ? 'Edit device' : 'Add device'} subtitle={selected?.full_name} onclose={() => (deviceDrawer.open = false)}>
+<Drawer open={deviceDrawer.open} title={deviceDrawer.device ? t('devices.editTitle') : t('devices.addTitle')} subtitle={selected?.full_name} onclose={() => (deviceDrawer.open = false)}>
 	<EquipmentForm equipment={deviceDrawer.device} clientId={selectedId} lockClient={!deviceDrawer.device} formId="device-form" onsaved={deviceSaved} />
 	{#snippet footer()}
 		{#if deviceDrawer.device}
-			<button class="btn danger" onclick={() => deviceDrawer.device && removeDevice(deviceDrawer.device)}><Icon name="trash" size={13} /> Delete</button>
+			<button class="btn danger" onclick={() => deviceDrawer.device && removeDevice(deviceDrawer.device)}><Icon name="trash" size={13} /> {t('common.delete')}</button>
 			<span class="spacer"></span>
 		{/if}
-		<button class="btn" onclick={() => (deviceDrawer.open = false)}>Cancel</button>
-		<button class="btn primary" type="submit" form="device-form">Save device</button>
+		<button class="btn" onclick={() => (deviceDrawer.open = false)}>{t('common.cancel')}</button>
+		<button class="btn primary" type="submit" form="device-form">{t('devices.save')}</button>
 	{/snippet}
 </Drawer>
 

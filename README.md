@@ -9,7 +9,8 @@ npm install
 npm run tauri dev        # desktop app with hot reload
 npm run tauri build      # Windows installers (NSIS + MSI) in src-tauri/target/release/bundle
 npm run check            # svelte-check / TypeScript
-npm run test:db          # data-layer integration tests (node:sqlite, in-memory)
+npm test                 # data-layer + i18n tests (node:sqlite, in-memory)
+npm run test:db          # data-layer integration tests only
 cd src-tauri && cargo test   # Argon2 hashing tests
 ```
 
@@ -27,14 +28,18 @@ src/
     db/            client.ts (driver-agnostic SqlClient), tauri-client.ts, migrations.ts,
                    seed.ts, init.ts, repositories/*.ts (all SQL lives here)
     auth/          password.ts (Argon2 via Rust invoke), service.ts (login + status gate)
+    i18n/          index.ts (t/tn/tl core), locale.svelte.ts (reactive store + persistence),
+                   en.ts (canonical English catalog), es.ts (Spanish catalog + lookup map)
     types/         interfaces for every table + joined view models
     stores/        session, lookups cache, per-view filters, ui (toasts/confirm)
     components/    Drawer, Modal, DataTable, StatusBadge, FilterPills, IdSelect, StatusSelect,
-                   LineItemEditor, WorkOrderPrint, *Form components, RepairEditor, Sidebar…
+                   LanguageSwitcher, LineItemEditor, WorkOrderPrint, *Form components,
+                   RepairEditor, Sidebar…
     utils/         costs.ts (line totals and cost roll-up), dates.ts, format.ts
   routes/          thin pages: repairs, field-jobs, customers, equipment, users, settings
 src-tauri/         Rust: SQL plugin + hash_password / verify_password commands
-tests/db.test.ts   migrations, seed, auth, scope triggers, cost roll-up
+tests/             db.test.ts (migrations, seed, auth, scope triggers, cost roll-up) and
+                   i18n.test.ts (catalog parity, placeholder matching, lookup coverage)
 ```
 
 ## Making changes
@@ -43,6 +48,7 @@ tests/db.test.ts   migrations, seed, auth, scope triggers, cost roll-up
 - **New status scope rule:** `STATUS_SCOPE_BY_TABLE` drives the DB triggers. UI dropdowns use `<StatusSelect type="…">`.
 - **New view:** add a route folder and add an entry to `src/lib/nav.ts`.
 - **System lookup values** (`Admin`, user status `Active`, repair statuses `Returned` / `Cancelled`) are matched by name in app logic, so Settings locks them. They're listed in `SYSTEM_VALUES` in `seed.ts`.
+- **Localization (English & Spanish):** UI strings live in `src/lib/i18n/en.ts` (source of truth for keys) and `src/lib/i18n/es.ts` (typed as `Messages`, so missing keys fail `npm run check` and `npm test`). Built-in lookup values (statuses, user/equipment/job types) are always stored in English in SQLite and translated on display via `tl()` / `esLookups`; custom lookup entries render as typed. The active locale is chosen from the **EN | ES** switcher on the login screen or sidebar, persisted in `localStorage` (`repairdesk.locale`), and applied to dates and currency formatting. To add another language, create `src/lib/i18n/<code>.ts` implementing `Messages` and register it in `LOCALES` / `catalogs` in `src/lib/i18n/index.ts`.
 
 ## Notes
 

@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { session } from '../stores/session.svelte';
+	import { t } from '../i18n';
 	import Icon from './Icon.svelte';
+	import LanguageSwitcher from './LanguageSwitcher.svelte';
 
 	let userName = $state('');
 	let password = $state('');
@@ -13,6 +16,7 @@
 		busy = true;
 		try {
 			await session.login(userName, password);
+			await goto('/repairs', { replace: true });
 		} catch (err) {
 			error = err instanceof Error ? err.message : String(err);
 			password = '';
@@ -26,29 +30,30 @@
 	<form class="panel card" onsubmit={submit}>
 		<div class="head">
 			<span class="logo"><Icon name="wrench" size={20} /></span>
-			<div>
+			<div class="grow">
 				<h1>RepairDesk</h1>
-				<div class="muted small">Staff sign-in</div>
+				<div class="muted small">{t('login.subtitle')}</div>
 			</div>
+			<LanguageSwitcher />
 		</div>
 
 		{#if error}<div class="form-error" role="alert">{error}</div>{/if}
 
 		<label class="field">
-			<span>User name</span>
+			<span>{t('login.userName')}</span>
 			<!-- svelte-ignore a11y_autofocus -->
 			<input bind:value={userName} autocomplete="username" autofocus required />
 		</label>
 		<label class="field">
-			<span>Password</span>
+			<span>{t('login.password')}</span>
 			<input type="password" bind:value={password} autocomplete="current-password" required />
 		</label>
 
 		<button class="btn primary submit" disabled={busy}>
 			<Icon name="lock" size={14} />
-			{busy ? 'Signing in…' : 'Sign in'}
+			{busy ? t('login.submitting') : t('login.submit')}
 		</button>
-		<p class="muted small hint">Accounts that are Inactive or Disabled cannot sign in.</p>
+		<p class="muted small hint">{t('login.hint')}</p>
 	</form>
 </div>
 

@@ -17,12 +17,14 @@
 </script>
 
 <script lang="ts">
+	import { tl } from '../i18n';
+
 	let { status }: { status: string | null | undefined } = $props();
 	const tone = $derived(statusTone(status));
 </script>
 
 {#if status}
-	<span class="pill {tone}"><i></i>{status}</span>
+	<span class="pill {tone}"><i></i>{tl(status)}</span>
 {:else}
 	<span class="muted">—</span>
 {/if}

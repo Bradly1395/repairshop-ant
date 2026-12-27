@@ -2,6 +2,7 @@
 	import { users as usersRepo, friendlyDbError } from '../db/index';
 	import { validateNewPassword } from '../auth/password';
 	import { ui } from '../stores/ui.svelte';
+	import { t } from '../i18n';
 	import type { SafeUser } from '../types';
 	import Icon from './Icon.svelte';
 
@@ -20,7 +21,7 @@
 		try {
 			await usersRepo.setPassword(user.id, password);
 			password = confirm = '';
-			ui.toast(`Password reset for ${user.full_name}.`);
+			ui.toast(t('pwReset.done', { name: user.full_name }));
 		} catch (err) {
 			error = friendlyDbError(err);
 		} finally {
@@ -30,13 +31,13 @@
 </script>
 
 <form class="reset card" onsubmit={reset} autocomplete="off">
-	<div class="row"><Icon name="key" size={14} /><h3>Reset password</h3></div>
+	<div class="row"><Icon name="key" size={14} /><h3>{t('pwReset.title')}</h3></div>
 	{#if error}<div class="form-error">{error}</div>{/if}
 	<div class="form-grid">
-		<label class="field"><span>New password</span><input type="password" bind:value={password} autocomplete="new-password" /></label>
-		<label class="field"><span>Confirm</span><input type="password" bind:value={confirm} autocomplete="new-password" /></label>
+		<label class="field"><span>{t('pwReset.new')}</span><input type="password" bind:value={password} autocomplete="new-password" /></label>
+		<label class="field"><span>{t('pwReset.confirm')}</span><input type="password" bind:value={confirm} autocomplete="new-password" /></label>
 	</div>
-	<div class="row"><span class="spacer"></span><button class="btn" disabled={busy || !password}>Set new password</button></div>
+	<div class="row"><span class="spacer"></span><button class="btn" disabled={busy || !password}>{t('pwReset.submit')}</button></div>
 </form>
 
 <style>

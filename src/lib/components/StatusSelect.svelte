@@ -1,13 +1,14 @@
 <script lang="ts">
 	/** Status dropdown strictly limited to one `status_type` scope. */
 	import { lookupStore } from '../stores/lookups.svelte';
+	import { t, tl } from '../i18n';
 	import type { StatusType } from '../types';
 	import IdSelect from './IdSelect.svelte';
 
 	let {
 		value = $bindable(),
 		type,
-		placeholder = '— Status —',
+		placeholder = t('common.statusPh'),
 		allowNone = false,
 		onchange
 	}: {
@@ -19,7 +20,7 @@
 	} = $props();
 
 	const options = $derived(
-		lookupStore.statusesFor(type).map((s) => ({ id: s.id, label: s.description }))
+		lookupStore.statusesFor(type).map((s) => ({ id: s.id, label: tl(s.description) }))
 	);
 </script>
 

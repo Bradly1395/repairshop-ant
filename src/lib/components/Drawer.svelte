@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { t } from '../i18n';
 	import Icon from './Icon.svelte';
 
 	let {
@@ -35,7 +36,7 @@
 				<h2>{title}</h2>
 				{#if subtitle}<div class="muted small">{subtitle}</div>{/if}
 			</div>
-			<button class="icon-btn" onclick={onclose} aria-label="Close"><Icon name="x" /></button>
+			<button class="icon-btn" onclick={onclose} aria-label={t('common.close')}><Icon name="x" /></button>
 		</header>
 		<div class="body">{@render children()}</div>
 		{#if footer}<footer>{@render footer()}</footer>{/if}

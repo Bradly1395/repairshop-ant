@@ -2,6 +2,7 @@
 import { getAuthRecord, getUser } from '../db/repositories/users';
 import { verifyPassword } from './password';
 import type { SafeUser } from '../types';
+import { t, tl } from '../i18n';
 
 export class AuthError extends Error {}
 
@@ -11,13 +12,13 @@ export function isLoginAllowed(statusDescription: string | null | undefined): bo
 }
 
 export async function authenticate(userName: string, password: string): Promise<SafeUser> {
-	if (!userName.trim() || !password) throw new AuthError('Enter your user name and password.');
+	if (!userName.trim() || !password) throw new AuthError(t('auth.enterCredentials'));
 	const rec = await getAuthRecord(userName);
 	const ok = rec ? await verifyPassword(password, rec.pass_hash) : false;
-	if (!rec || !ok) throw new AuthError('Invalid user name or password.');
+	if (!rec || !ok) throw new AuthError(t('auth.invalid'));
 	if (!isLoginAllowed(rec.status))
-		throw new AuthError(`This account is ${rec.status.toLowerCase()}. Contact an administrator.`);
+		throw new AuthError(t('auth.blocked', { status: tl(rec.status).toLowerCase() }));
 	const user = await getUser(rec.id);
-	if (!user) throw new AuthError('Account not found.');
+	if (!user) throw new AuthError(t('auth.notFound'));
 	return user;
 }

@@ -145,6 +145,7 @@ export interface EquipmentListItem extends Equipment {
 export interface RepairListItem extends Repair {
 	client_name: string;
 	client_phone: string | null;
+	equipment_type: string | null;
 	equipment_label: string | null;
 	status: string | null;
 	received_by: string | null;

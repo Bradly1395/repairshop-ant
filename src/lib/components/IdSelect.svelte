@@ -3,10 +3,12 @@
 	 * Dropdown bound to a numeric foreign key (or null). Used for every FK field so option lists
 	 * and the "none" choice behave the same everywhere.
 	 */
+	import { t } from '../i18n';
+
 	let {
 		value = $bindable(),
 		options,
-		placeholder = '— Select —',
+		placeholder = t('common.select'),
 		allowNone = true,
 		disabled = false,
 		required = false,

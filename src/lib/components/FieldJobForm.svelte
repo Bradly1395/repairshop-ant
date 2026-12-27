@@ -3,6 +3,7 @@
 	import { customers as customersRepo, fieldJobs as repo, users as usersRepo, friendlyDbError } from '../db/index';
 	import { lookupStore } from '../stores/lookups.svelte';
 	import { session } from '../stores/session.svelte';
+	import { t, tl } from '../i18n';
 	import { money, round2, toNumber } from '../utils/costs';
 	import { today } from '../utils/dates';
 	import type { FieldJob, Input } from '../types';
@@ -21,7 +22,7 @@
 		// Field agents first, then everyone else who is active.
 		agentOptions = us
 			.sort((a, b) => Number(b.user_type === 'Field Agent') - Number(a.user_type === 'Field Agent'))
-			.map((u) => ({ id: u.id, label: `${u.full_name} — ${u.user_type}` }));
+			.map((u) => ({ id: u.id, label: `${u.full_name} — ${tl(u.user_type)}` }));
 	});
 
 	const blank = (): FormState => ({
@@ -46,13 +47,13 @@
 	});
 
 	const jobTypeOptions = $derived(
-		lookupStore.jobTypes.map((t) => ({ id: t.id, label: `${t.description} (${money(t.initial_price)})` }))
+		lookupStore.jobTypes.map((jt) => ({ id: jt.id, label: `${tl(jt.description)} (${money(jt.initial_price)})` }))
 	);
 	const balance = $derived(round2(toNumber(form.total_cost) - toNumber(form.deposit)));
 
 	/** Picking a job type pre-fills its initial price and default status (new jobs only). */
 	function onJobType(id: number | null) {
-		const jt = lookupStore.jobTypes.find((t) => t.id === id);
+		const jt = lookupStore.jobTypes.find((x) => x.id === id);
 		if (!jt || job) return;
 		if (!toNumber(form.total_cost)) form.total_cost = jt.initial_price;
 		if (jt.status_id) form.status_id = jt.status_id;
@@ -61,10 +62,10 @@
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
 		error = '';
-		if (!form.client_id) return void (error = 'Select a customer.');
-		if (!form.date_opened) return void (error = 'Date opened is required.');
-		if (form.date_closed && form.date_closed < form.date_opened) return void (error = 'Date closed cannot be before date opened.');
-		if (toNumber(form.deposit) < 0 || toNumber(form.total_cost) < 0) return void (error = 'Amounts cannot be negative.');
+		if (!form.client_id) return void (error = t('errors.selectCustomer'));
+		if (!form.date_opened) return void (error = t('errors.dateOpenedRequired'));
+		if (form.date_closed && form.date_closed < form.date_opened) return void (error = t('jobForm.err.dateOrder'));
+		if (toNumber(form.deposit) < 0 || toNumber(form.total_cost) < 0) return void (error = t('jobForm.err.negative'));
 		try {
 			onsaved(await repo.saveFieldJob(form as Input<FieldJob>, job?.id));
 		} catch (err) {
@@ -75,19 +76,19 @@
 
 <form id={formId} class="form-grid" onsubmit={submit}>
 	{#if error}<div class="form-error span-all">{error}</div>{/if}
-	<label class="field span-all"><span class="req">Customer</span><IdSelect bind:value={form.client_id} options={customerOptions} placeholder="— Select customer —" /></label>
-	<label class="field"><span>Job type</span><IdSelect bind:value={form.job_type_id} options={jobTypeOptions} onchange={onJobType} /></label>
-	<label class="field"><span>Status</span><StatusSelect type="job" bind:value={form.status_id} allowNone /></label>
-	<label class="field span-all"><span>Assigned agent</span><IdSelect bind:value={form.user_id} options={agentOptions} placeholder="— Unassigned —" /></label>
-	<label class="field"><span class="req">Date opened</span><input type="date" bind:value={form.date_opened} required /></label>
-	<label class="field"><span>Date closed</span><input type="date" bind:value={form.date_closed} /></label>
-	<label class="field span-all"><span>Description</span><textarea rows="3" bind:value={form.description}></textarea></label>
-	<label class="field span-all"><span>Errand details</span><textarea rows="3" bind:value={form.errand_details} placeholder="Site address, access instructions, items to bring…"></textarea></label>
+	<label class="field span-all"><span class="req">{t('common.customer')}</span><IdSelect bind:value={form.client_id} options={customerOptions} placeholder={t('common.selectCustomer')} /></label>
+	<label class="field"><span>{t('jobForm.jobType')}</span><IdSelect bind:value={form.job_type_id} options={jobTypeOptions} onchange={onJobType} /></label>
+	<label class="field"><span>{t('common.status')}</span><StatusSelect type="job" bind:value={form.status_id} allowNone /></label>
+	<label class="field span-all"><span>{t('jobForm.agent')}</span><IdSelect bind:value={form.user_id} options={agentOptions} placeholder={t('common.unassigned')} /></label>
+	<label class="field"><span class="req">{t('jobForm.dateOpened')}</span><input type="date" bind:value={form.date_opened} required /></label>
+	<label class="field"><span>{t('jobForm.dateClosed')}</span><input type="date" bind:value={form.date_closed} /></label>
+	<label class="field span-all"><span>{t('common.description')}</span><textarea rows="3" bind:value={form.description}></textarea></label>
+	<label class="field span-all"><span>{t('jobForm.errand')}</span><textarea rows="3" bind:value={form.errand_details} placeholder={t('jobForm.errandPh')}></textarea></label>
 
-	<div class="form-section">Billing</div>
-	<label class="field"><span>Total cost</span><input type="number" step="0.01" min="0" bind:value={form.total_cost} /></label>
-	<label class="field"><span>Deposit</span><input type="number" step="0.01" min="0" bind:value={form.deposit} /></label>
-	<div class="span-all balance"><span class="muted">Balance due</span><strong class="tabular">{money(balance)}</strong></div>
+	<div class="form-section">{t('jobForm.billing')}</div>
+	<label class="field"><span>{t('jobForm.totalCost')}</span><input type="number" step="0.01" min="0" bind:value={form.total_cost} /></label>
+	<label class="field"><span>{t('jobForm.deposit')}</span><input type="number" step="0.01" min="0" bind:value={form.deposit} /></label>
+	<div class="span-all balance"><span class="muted">{t('jobForm.balance')}</span><strong class="tabular">{money(balance)}</strong></div>
 </form>
 
 <style>
